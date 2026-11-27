@@ -32,7 +32,7 @@ public class BookPageController {
                          RedirectAttributes redirect) {
         Book saved = service.create(new Book(null, title, author, year));
         redirect.addFlashAttribute("message",
-                "Book «" + saved.title() + "» has been added");
+                "Book «" + saved.getTitle() + "» has been added");
         return "redirect:/books";
     }
 }

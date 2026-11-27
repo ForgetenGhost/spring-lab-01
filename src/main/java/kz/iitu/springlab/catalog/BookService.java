@@ -2,9 +2,7 @@ package kz.iitu.springlab.catalog;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class BookService {
@@ -20,27 +18,36 @@ public class BookService {
             return repository.findAll();
         }
         return repository.findAll().stream()
-                .filter(b -> b.author().equalsIgnoreCase(author))
+                .filter(b -> b.getAuthor().equalsIgnoreCase(author))
                 .toList();
     }
 
-    public Optional<Book> findById(long id) {
-        return repository.findById(id);
+    // Вариант 8: Поиск по названию (может вернуть пустой список)
+    public List<Book> search(String title) {
+        if (title == null || title.isBlank()) {
+            return repository.findAll();
+        }
+        return repository.findByTitleContainingIgnoreCase(title);
+    }
+
+    public Book findById(long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
     }
 
     public Book create(Book book) {
-        return repository.save(new Book(null, book.title(), book.author(), book.year()));
+        return repository.save(book);
     }
 
-    public Optional<Book> replace(long id, Book book) {
-        if (repository.findById(id).isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(repository.save(new Book(id, book.title(), book.author(), book.year())));
+    public void archive(long id) {
+        Book book = repository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
+        book.setAvailable(false);
+        repository.save(book);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public boolean delete(long id) {
-        return repository.deleteById(id);
+    public void delete(long id) {
+        repository.deleteById(id);
     }
 }
